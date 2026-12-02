@@ -40,19 +40,19 @@ test('clipResult: sınırlar', () => {
 
 test('levelRewards: tekrar, dünya sonu, final, flagged', () => {
   const r = (levelNumber, firstClear, flagged = false) => levelRewards({ levelNumber, firstClear, flagged });
-  assert.deepEqual(r(9, false), { coins: 50, worldBonus: 0, finaleBonus: 0, total: 50, stars: 0, boosters: 0, kind: 'level' });
+  assert.deepEqual(r(9, false), { coins: 5, worldBonus: 0, finaleBonus: 0, total: 5, stars: 0, boosters: 0, kind: 'level' });
   assert.equal(r(9, true).stars, 1);
-  const w = r(20, true);
-  assert.equal(w.total, 550);
+  const w = r(50, true);
+  assert.equal(w.total, 505);
   assert.equal(w.boosters, 1);
   assert.equal(w.kind, 'world');
-  assert.equal(r(20, false).total, 50);
-  assert.equal(r(20, false).boosters, 0);
+  assert.equal(r(50, false).total, 5);
+  assert.equal(r(50, false).boosters, 0);
   const f = r(200, true);
-  assert.equal(f.total, 1050);
+  assert.equal(f.total, 1005);
   assert.equal(f.boosters, 1);
   assert.equal(f.kind, 'finale');
-  const flagged = r(20, true, true);
+  const flagged = r(50, true, true);
   assert.equal(flagged.total, 0);
   assert.equal(flagged.stars, 1);
   assert.equal(flagged.boosters, 1);

@@ -40,7 +40,7 @@ const BUILDING = {
   renewed_image: 'a', renew_reward: 200, is_renewed: false,
 };
 const RESULT = {
-  level_number: 1, moves_used: 1, coins_earned: 50, stars_earned: 1, world_bonus: 0, finale_bonus: 0, coin_balance: 1,
+  level_number: 1, moves_used: 1, coins_earned: 5, stars_earned: 1, world_bonus: 0, finale_bonus: 0, coin_balance: 1,
   kind: 'level', next_world_name: null, building_ready: false,
 };
 
@@ -132,22 +132,22 @@ test('POST /levels/:number/complete: sözleşme, ilk bitiş ve tekrar', async ()
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assertShape(r.body.data, { result: RESULT, progress: PROGRESS });
   const { result, progress } = r.body.data;
-  assert.equal(result.coins_earned, 50);
+  assert.equal(result.coins_earned, 5);
   assert.equal(result.stars_earned, 1);
-  assert.equal(result.coin_balance, 350);
+  assert.equal(result.coin_balance, 305);
   assert.equal(result.kind, 'level');
   assert.equal(result.next_world_name, null);
-  assert.equal(progress.coins, 350);
+  assert.equal(progress.coins, 305);
   assert.equal(progress.stars, 1);
   assert.deepEqual(progress.completed_levels, [1]);
   assert.equal(progress.highest_unlocked_level, 2);
   assert.equal(progress.last_played_level, 2);
-  // tekrar oynama: 50 coin, 0 yıldız
+  // tekrar oynama: 5 coin, 0 yıldız
   const again = (await complete(u, 1, { moves_used: 5, duration_ms: 20_000 })).body.data;
-  assert.equal(again.result.coins_earned, 50);
+  assert.equal(again.result.coins_earned, 5);
   assert.equal(again.result.stars_earned, 0);
   assert.equal(again.progress.stars, 1);
-  assert.equal(again.progress.coins, 400);
+  assert.equal(again.progress.coins, 310);
   const row = await t.deps.db.one('SELECT best_moves, plays FROM level_completions WHERE user_id = ? AND level_number = 1', [u.id]);
   assert.deepEqual({ best: row.best_moves, plays: row.plays }, { best: 5, plays: 2 });
 });
@@ -185,20 +185,20 @@ test('POST /levels/:number/complete: çok hızlı sonuç kırpılır — coin 0,
   assert.equal(g2.duration_ms, 3_600_000);
 });
 
-test('POST /levels/:number/complete: dünya sonu (20) ve final (200)', async () => {
+test('POST /levels/:number/complete: dünya sonu (50) ve final (200)', async () => {
   const u = await newUser();
-  await setPlayer(u, { highest_unlocked_level: 20 });
-  const w = (await complete(u, 20)).body.data;
+  await setPlayer(u, { highest_unlocked_level: 50 });
+  const w = (await complete(u, 50)).body.data;
   assert.equal(w.result.kind, 'world');
-  assert.equal(w.result.coins_earned, 50);
+  assert.equal(w.result.coins_earned, 5);
   assert.equal(w.result.world_bonus, 500);
-  assert.equal(w.result.coin_balance, 850);
-  assert.equal(w.result.next_world_name, 'Liman Kasabası');
+  assert.equal(w.result.coin_balance, 805);
+  assert.equal(w.result.next_world_name, 'Karlı Köy');
   assert.equal(w.progress.freeze_time_count, 3);
   assert.equal(w.progress.magic_wand_count, 2);
-  assert.equal(w.progress.highest_unlocked_level, 21);
+  assert.equal(w.progress.highest_unlocked_level, 51);
   // tekrarında bonus ve stok yok
-  const again = (await complete(u, 20)).body.data;
+  const again = (await complete(u, 50)).body.data;
   assert.equal(again.result.world_bonus, 0);
   assert.equal(again.result.kind, 'level');
   assert.equal(again.progress.freeze_time_count, 3);
@@ -230,7 +230,7 @@ test('Idempotency: aynı anahtarla iki kez bölüm bitişi → bakiye bir kez ar
   assert.equal(b.status, 200);
   assert.equal(b.headers.get('idempotent-replayed'), 'true');
   assert.deepEqual(b.body.data, a.body.data);
-  assert.equal((await player(u)).coins, 350);
+  assert.equal((await player(u)).coins, 305);
   const plays = await t.deps.db.one('SELECT plays FROM level_completions WHERE user_id = ? AND level_number = 1', [u.id]);
   assert.equal(plays.plays, 1);
 });
@@ -403,8 +403,8 @@ test('Defter: SUM(delta) = players.coins (tüm akışlardan sonra)', async () =>
   await complete(u, 1);
   await complete(u, 2);
   await complete(u, 1, { moves_used: 400, duration_ms: 1000 }); // flagged
-  await setPlayer(u, { highest_unlocked_level: 20, stars: 30 });
-  await complete(u, 20);
+  await setPlayer(u, { highest_unlocked_level: 50, stars: 30 });
+  await complete(u, 50);
   await post(u, '/wallet/spend', { reason: 'color_box', level_number: 5 });
   await post(u, '/buildings/town1_fountain/renew', {});
   await post(u, '/boosters/freeze_time/use', { level_number: 1 });
